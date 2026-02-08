@@ -1,0 +1,24 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Test cache
+.pytest_cache/
+pytest-cache-files-*/
+
+# Build artifacts
+build/
+dist/
+_pack_tmp/
+*.spec
+*.pkg
+*.tmp
+
+# Local binaries
+*.exe
+
+# IDE
+.vscode/
+.idea/
