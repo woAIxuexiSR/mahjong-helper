@@ -43,17 +43,17 @@ TileId = Literal[
 ]
 
 OPPONENT_LABELS: dict[Opponent, str] = {
-    "kamicha": "上家",
-    "toimen": "对家",
-    "shimocha": "下家",
+    "kamicha": "\u4e0a\u5bb6",
+    "toimen": "\u5bf9\u5bb6",
+    "shimocha": "\u4e0b\u5bb6",
 }
 OPPONENT_ORDER: list[Opponent] = ["kamicha", "toimen", "shimocha"]
 
 SUIT_LABELS: dict[Suit, str] = {
-    "man": "万",
-    "pin": "筒",
-    "sou": "索",
-    "honor": "字牌",
+    "man": "\u4e07",
+    "pin": "\u7b52",
+    "sou": "\u7d22",
+    "honor": "\u5b57\u724c",
 }
 SUIT_ORDER: list[Suit] = ["man", "pin", "sou", "honor"]
 

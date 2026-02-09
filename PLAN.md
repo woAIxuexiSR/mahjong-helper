@@ -1,4 +1,4 @@
-﻿# 迭代计划（V1）
+﻿# 迭代计划（V1.1）
 
 ## 当前状态
 
@@ -6,8 +6,12 @@
 - 已实现双层 Tab：上方牌种、左侧对手
 - 已实现点击牌面亮灭切换（灭=安全）
 - 已实现重置当前对手与重置全部
+- 已改为无边框置顶悬浮窗，支持 `ESC` 关闭
+- 已支持空白区域拖动窗口
+- 已完成牌区布局调整：数牌 `3x3`、字牌 `4+3`
+- 已移除帮助栏与“锁定位置”
+- 已完成一轮 UI 比例优化（窗口、Tab、按钮、网格间距）
 - 已完成模型单元测试（`tests/test_model.py`）
-- 已产出可执行文件：`mahjong_helper.exe`
 
 ## 当前约束
 
@@ -18,13 +22,13 @@
 
 ## 下次优先项
 
-1. 加入状态保存与恢复（可选开关）
-2. 增加快捷键（程序内）
-3. 优化牌图主题与缩放适配
-4. 增加“重置确认”避免误触
+1. 根据实机截图继续微调 UI 比例（按钮高度、Tab 宽度、牌区留白）
+2. 增加“重置确认”避免误触
+3. 加入状态保存与恢复（可选开关）
+4. 增加程序内快捷键说明
 
 ## 运行与测试
 
 - 运行：`python -m app.main`
 - 测试：`python -m pytest -q tests`
-- 打包：`python -m PyInstaller --clean --noconfirm --noconsole --onefile --name mahjong_helper app/main.py`
+- 打包：`python -m PyInstaller --clean --noconfirm --noconsole --onefile --name mahjong_helper app/main.py`（由用户手动执行）
