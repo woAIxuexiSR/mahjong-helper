@@ -33,13 +33,13 @@ TileId = Literal[
     "7s",
     "8s",
     "9s",
-    "E",
-    "S",
-    "W",
-    "N",
-    "P",
-    "F",
-    "C",
+    "1z",
+    "2z",
+    "3z",
+    "4z",
+    "5z",
+    "6z",
+    "7z",
 ]
 
 OPPONENT_LABELS: dict[Opponent, str] = {
@@ -61,7 +61,7 @@ SUIT_TILES: dict[Suit, list[TileId]] = {
     "man": [f"{i}m" for i in range(1, 10)],  # type: ignore[list-item]
     "pin": [f"{i}p" for i in range(1, 10)],  # type: ignore[list-item]
     "sou": [f"{i}s" for i in range(1, 10)],  # type: ignore[list-item]
-    "honor": ["E", "S", "W", "N", "P", "F", "C"],
+    "honor": [f"{i}z" for i in range(1, 8)],  # type: ignore[list-item]
 }
 
 ALL_TILES: list[TileId] = [tile for suit in SUIT_ORDER for tile in SUIT_TILES[suit]]

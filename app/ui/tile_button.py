@@ -19,8 +19,9 @@ class TileButton(QPushButton):
         self._dim_icon: QIcon | None = None
 
         self.setCheckable(True)
-        self.setFixedSize(72, 98)
-        self.setIconSize(QSize(62, 90))
+        self.setFixedSize(41, 64)
+        self.setIconSize(QSize(39, 62))
+        self.setContentsMargins(0, 0, 0, 0)
 
         if self._has_image:
             self._setup_icons(image_path)
@@ -64,16 +65,16 @@ class TileButton(QPushButton):
         elif self._lit_icon is not None:
             self.setIcon(self._lit_icon)
         self.setStyleSheet(
-            "QPushButton { background: rgba(210,232,255,0.18); border: 1px solid rgba(168,207,255,0.72); border-radius: 8px; }"
+            "QPushButton { background: transparent; border: 1px solid rgba(168,207,255,0.36); border-radius: 4px; padding: 0; }"
         )
 
     def _apply_fallback_state(self, safe: bool) -> None:
         if safe:
             style = (
-                "QPushButton { background: #334661; color: #d5e7ff; border: 1px solid #5f88bf; border-radius: 8px; font-weight: bold; font-size: 17px; }"
+                "QPushButton { background: #334661; color: #d5e7ff; border: 1px solid #5f88bf; border-radius: 6px; font-weight: bold; font-size: 12px; }"
             )
         else:
             style = (
-                "QPushButton { background: #e8f2ff; color: #102036; border: 1px solid #6d98cc; border-radius: 8px; font-weight: bold; font-size: 17px; }"
+                "QPushButton { background: #e8f2ff; color: #102036; border: 1px solid #6d98cc; border-radius: 6px; font-weight: bold; font-size: 12px; }"
             )
         self.setStyleSheet(style)
