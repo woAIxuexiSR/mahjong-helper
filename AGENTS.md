@@ -1,4 +1,4 @@
-﻿# AGENTS.md
+# AGENTS.md
 
 ## 项目背景
 
@@ -13,10 +13,10 @@
 
 ## 偏好工作流
 
-- 先快速读取目录与关键文件（`README.md`、`PLAN.md`）
+- 先快速读取目录与关键文件（`README.md`）
 - 执行前先说明要做什么
 - 代码改动后优先跑：`D:\software\miniconda3\envs\mahjong\python.exe -m pytest -q tests`
-- 打包命令：`python -m PyInstaller --clean --noconfirm --noconsole --onefile --name mahjong_helper app/main.py`
+- 打包命令：`python -m PyInstaller --clean --noconfirm --noconsole --onefile --name mahjong_helper --add-data "assets;assets" app/main.py`
 - 构建执行策略：默认由用户手动执行打包命令，代理不主动触发构建
 
 ## 当前实现要点（便于协作对齐）
@@ -24,8 +24,10 @@
 - 支持 A/B 双状态切换：`A`（确认）与 `B`（推测）
 - 同步规则：A 的牌状态改动会同步到 B；B 的牌状态改动仅影响 B
 - 切换上/对/下家时，模式自动回到 A
-- `重置当前对手` 与 `重置全部` 当前都按 A/B 同步重置
+- 当前仅保留 `重置全部`，并按 A/B 同步重置
 - 右侧主牌区（含网格）配色会随 A/B 状态联动
+- 左侧对手切换为紧凑竖向侧栏按钮，不再使用旧版宽侧栏 Tab
+- 底部信息区分两行：上行为 `铳率 + A/B`，下行为 `透明度 + 重置全部`
 - 字牌资源命名使用 `1z~7z`（东南西北白发中）
 - 右下角显示文案为：`铳率：xx%`
 

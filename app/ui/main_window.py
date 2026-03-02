@@ -12,9 +12,9 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QPushButton,
     QSlider,
+    QSizePolicy,
     QStyle,
     QTabBar,
-    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -43,10 +43,11 @@ class MainOverlayWindow(QMainWindow):
         self._dragging = False
         self._drag_offset = QPoint()
         self._tile_buttons: dict[TileId, TileButton] = {}
+        self._opponent_buttons: dict[Opponent, QPushButton] = {}
         self._grid_layout: QGridLayout | None = None
 
         self.setWindowTitle("\u9ebb\u5c06\u5b89\u5168\u724c\u52a9\u624b")
-        self.setFixedSize(560, 400)
+        self.setFixedSize(246, 300)
         self._enable_frameless_window()
         self.apply_window_flags_and_opacity(88)
         self._setup_ui()
@@ -69,65 +70,43 @@ class MainOverlayWindow(QMainWindow):
         central.setObjectName("central_root")
 
         root = QVBoxLayout(central)
-        root.setContentsMargins(9, 9, 9, 9)
-        root.setSpacing(6)
-
-        root.addLayout(self._build_toolbar())
+        root.setContentsMargins(3, 3, 3, 3)
+        root.setSpacing(3)
         root.addLayout(self._build_content(), 1)
 
         self.setCentralWidget(central)
         self._install_drag_regions()
         self._apply_theme_styles()
 
-    def _build_toolbar(self) -> QHBoxLayout:
-        toolbar = QHBoxLayout()
-        toolbar.setSpacing(6)
-
-        reset_current_btn = QPushButton("\u91cd\u7f6e\u5f53\u524d\u5bf9\u624b")
-        reset_current_btn.clicked.connect(self._reset_current_opponent)
-        toolbar.addWidget(reset_current_btn)
-
-        reset_all_btn = QPushButton("\u91cd\u7f6e\u5168\u90e8")
-        reset_all_btn.clicked.connect(self._reset_all)
-        toolbar.addWidget(reset_all_btn)
-
-        toolbar.addWidget(QLabel("\u900f\u660e\u5ea6"))
-        self.opacity_slider = QSlider(Qt.Orientation.Horizontal)
-        self.opacity_slider.setRange(70, 100)
-        self.opacity_slider.setValue(88)
-        self.opacity_slider.valueChanged.connect(self._on_opacity_changed)
-        self.opacity_slider.setMaximumWidth(120)
-        toolbar.addWidget(self.opacity_slider)
-
-        toolbar.addStretch()
-        return toolbar
-
     def _build_content(self) -> QHBoxLayout:
         wrapper = QHBoxLayout()
-        wrapper.setSpacing(8)
+        wrapper.setContentsMargins(0, 0, 0, 0)
+        wrapper.setSpacing(0)
 
-        self.opponent_tabs = QTabWidget()
-        self.opponent_tabs.setObjectName("opponent_tabs")
-        self.opponent_tabs.setTabPosition(QTabWidget.TabPosition.West)
-        self.opponent_tabs.setMovable(False)
-        self.opponent_tabs.setDocumentMode(True)
-        self.opponent_tabs.setMinimumWidth(78)
-        self.opponent_tabs.setMaximumWidth(90)
-        self.opponent_tabs.tabBar().setObjectName("opponent_tabbar")
-
+        self.opponent_sidebar = QWidget()
+        self.opponent_sidebar.setObjectName("opponent_sidebar")
+        self.opponent_sidebar.setFixedWidth(28)
+        self.opponent_sidebar.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
+        opponent_layout = QVBoxLayout(self.opponent_sidebar)
+        opponent_layout.setContentsMargins(0, 0, 0, 0)
+        opponent_layout.setSpacing(0)
         for opponent in OPPONENT_ORDER:
-            page = QWidget()
-            page.setLayout(QVBoxLayout())
-            self.opponent_tabs.addTab(page, OPPONENT_LABELS[opponent])
-
-        wrapper.addWidget(self.opponent_tabs)
+            btn = QPushButton("\n".join(OPPONENT_LABELS[opponent]))
+            btn.setObjectName("opponent_btn")
+            btn.setCheckable(True)
+            btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+            btn.clicked.connect(partial(self._on_opponent_button_clicked, opponent))
+            opponent_layout.addWidget(btn)
+            self._opponent_buttons[opponent] = btn
+        self._refresh_opponent_buttons()
+        wrapper.addWidget(self.opponent_sidebar)
 
         self.right_panel = QWidget()
         self.right_panel.setObjectName("right_panel")
 
         right_layout = QVBoxLayout(self.right_panel)
         right_layout.setContentsMargins(0, 0, 0, 0)
-        right_layout.setSpacing(8)
+        right_layout.setSpacing(3)
 
         self.suit_tabbar = QTabBar()
         self.suit_tabbar.setObjectName("suit_tabbar")
@@ -139,39 +118,54 @@ class MainOverlayWindow(QMainWindow):
         self.scenario_switch_btn = QPushButton()
         self.scenario_switch_btn.setObjectName("scenario_switch_btn")
         self.scenario_switch_btn.clicked.connect(self._toggle_scenario)
-        self.scenario_switch_btn.setFixedSize(28, 28)
+        self.scenario_switch_btn.setFixedSize(24, 24)
         self.scenario_switch_btn.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_BrowserReload))
-        self.scenario_switch_btn.setIconSize(QSize(16, 16))
+        self.scenario_switch_btn.setIconSize(QSize(14, 14))
         self.scenario_switch_btn.setText("")
 
-        top_row = QHBoxLayout()
-        top_row.setSpacing(8)
-        top_row.addWidget(self.suit_tabbar, 1)
-        right_layout.addLayout(top_row)
+        right_layout.addWidget(self.suit_tabbar)
 
         self.grid_container = QWidget()
         self.grid_container.setObjectName("grid_container")
         self._grid_layout = QGridLayout(self.grid_container)
-        self._grid_layout.setSpacing(8)
-        self._grid_layout.setContentsMargins(4, 4, 4, 4)
-        self._grid_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._grid_layout.setSpacing(3)
+        self._grid_layout.setContentsMargins(0, 0, 0, 0)
+        self._grid_layout.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         right_layout.addWidget(self.grid_container, 1)
 
-        footer = QHBoxLayout()
-        footer.addStretch()
-        footer.addWidget(self.scenario_switch_btn)
+        status_row = QHBoxLayout()
+        status_row.setContentsMargins(0, 0, 0, 0)
+        status_row.setSpacing(4)
+        status_row.addStretch()
         self.rate_label = QLabel()
         self.rate_label.setObjectName("rate_label")
-        footer.addWidget(self.rate_label)
-        right_layout.addLayout(footer)
+        status_row.addWidget(self.rate_label)
+        status_row.addWidget(self.scenario_switch_btn)
+        right_layout.addLayout(status_row)
+
+        toolbar_row = QHBoxLayout()
+        toolbar_row.setContentsMargins(0, 0, 0, 0)
+        toolbar_row.setSpacing(4)
+        toolbar_row.addStretch()
+        toolbar_row.addWidget(QLabel("\u900f\u660e\u5ea6"))
+        self.opacity_slider = QSlider(Qt.Orientation.Horizontal)
+        self.opacity_slider.setRange(70, 100)
+        self.opacity_slider.setValue(88)
+        self.opacity_slider.valueChanged.connect(self._on_opacity_changed)
+        self.opacity_slider.setFixedWidth(64)
+        toolbar_row.addWidget(self.opacity_slider)
+
+        reset_all_btn = QPushButton("\u91cd\u7f6e\u5168\u90e8")
+        reset_all_btn.clicked.connect(self._reset_all)
+        toolbar_row.addWidget(reset_all_btn)
+        right_layout.addLayout(toolbar_row)
         self._refresh_scenario_button_ui()
 
         wrapper.addWidget(self.right_panel, 1)
-        self.opponent_tabs.currentChanged.connect(self._on_opponent_changed)
         return wrapper
 
     def bind_tabs(self) -> None:
-        self.opponent_tabs.setCurrentIndex(0)
+        self._refresh_opponent_buttons()
         self.suit_tabbar.setCurrentIndex(0)
 
     def render_tile_grid(self, opponent: Opponent, suit: Suit) -> None:
@@ -216,12 +210,9 @@ class MainOverlayWindow(QMainWindow):
         central = self.centralWidget()
         if central is not None:
             central.installEventFilter(self)
+        self.opponent_sidebar.installEventFilter(self)
         self.right_panel.installEventFilter(self)
         self.grid_container.installEventFilter(self)
-        for idx in range(self.opponent_tabs.count()):
-            page = self.opponent_tabs.widget(idx)
-            if page is not None:
-                page.installEventFilter(self)
 
     def _apply_theme_styles(self) -> None:
         self.setStyleSheet(
@@ -233,11 +224,11 @@ class MainOverlayWindow(QMainWindow):
                     stop:1 rgba(11, 22, 40, 242)
                 );
                 border: 1px solid rgba(179, 211, 255, 90);
-                border-radius: 10px;
+                border-radius: 8px;
             }
             #right_panel {
                 border-radius: 8px;
-                padding: 8px;
+                padding: 2px;
             }
             #right_panel[scenario="A"] {
                 background: rgba(13, 26, 45, 158);
@@ -249,7 +240,7 @@ class MainOverlayWindow(QMainWindow):
             }
             #grid_container {
                 border-radius: 8px;
-                padding: 10px;
+                padding: 1px;
             }
             #grid_container[scenario="A"] {
                 background: rgba(6, 14, 25, 86);
@@ -268,7 +259,7 @@ class MainOverlayWindow(QMainWindow):
                 color: #eef6ff;
                 font-size: 12px;
                 font-weight: 700;
-                padding: 3px 6px;
+                padding: 1px 4px;
                 border: 1px solid rgba(179, 211, 255, 90);
                 border-radius: 6px;
                 background: rgba(19, 37, 63, 145);
@@ -278,9 +269,9 @@ class MainOverlayWindow(QMainWindow):
                 color: #eaf3ff;
                 border: 1px solid rgba(179, 211, 255, 110);
                 border-radius: 6px;
-                padding: 4px 8px;
-                font-size: 11px;
-                min-height: 24px;
+                padding: 2px 5px;
+                font-size: 10px;
+                min-height: 18px;
             }
             QPushButton:hover {
                 background: rgba(81, 137, 215, 190);
@@ -288,39 +279,40 @@ class MainOverlayWindow(QMainWindow):
             QPushButton:pressed {
                 background: rgba(39, 83, 143, 205);
             }
-            QTabWidget#opponent_tabs::pane {
-                border: 1px solid rgba(164, 203, 255, 78);
-                border-radius: 8px;
-                background: rgba(13, 26, 45, 142);
+            #opponent_sidebar {
+                background: transparent;
             }
-            QTabBar#opponent_tabbar::tab {
+            QPushButton#opponent_btn {
                 background: rgba(39, 64, 98, 150);
                 color: #cfe5ff;
-                border: 1px solid rgba(164, 203, 255, 75);
-                padding: 6px 4px;
-                margin: 2px;
-                border-radius: 5px;
-                min-width: 46px;
-                min-height: 46px;
-                font-size: 11px;
+                border-top: 1px solid rgba(164, 203, 255, 75);
+                border-bottom: 1px solid rgba(164, 203, 255, 75);
+                border-left: 1px solid rgba(164, 203, 255, 75);
+                border-right: 0;
+                border-top-left-radius: 5px;
+                border-bottom-left-radius: 5px;
+                border-top-right-radius: 0;
+                border-bottom-right-radius: 0;
+                padding: 0;
+                font-size: 10px;
                 font-weight: 600;
             }
-            QTabBar#opponent_tabbar::tab:selected {
+            QPushButton#opponent_btn:hover {
+                background: rgba(54, 92, 143, 180);
+            }
+            QPushButton#opponent_btn:checked {
                 background: rgba(68, 118, 183, 210);
                 color: #ffffff;
-            }
-            QTabBar#opponent_tabbar::tab:hover {
-                background: rgba(54, 92, 143, 180);
             }
             QTabBar#suit_tabbar::tab {
                 background: rgba(39, 64, 98, 150);
                 color: #cfe5ff;
                 border: 1px solid rgba(164, 203, 255, 70);
-                padding: 6px 0;
-                margin: 2px;
+                padding: 3px 0;
+                margin: 0;
                 border-radius: 5px;
-                min-width: 72px;
-                font-size: 11px;
+                min-width: 36px;
+                font-size: 10px;
                 font-weight: 600;
             }
             QTabBar#suit_tabbar::tab:selected {
@@ -332,15 +324,15 @@ class MainOverlayWindow(QMainWindow):
             }
             QSlider::groove:horizontal {
                 border-radius: 4px;
-                height: 7px;
+                height: 6px;
                 background: rgba(18, 40, 72, 180);
             }
             QSlider::handle:horizontal {
                 background: #d9ecff;
                 border: 1px solid rgba(52, 92, 143, 230);
-                width: 12px;
-                margin: -4px 0;
-                border-radius: 6px;
+                width: 10px;
+                margin: -3px 0;
+                border-radius: 5px;
             }
             QPushButton#scenario_switch_btn {
                 min-height: 0;
@@ -375,7 +367,7 @@ class MainOverlayWindow(QMainWindow):
         if widget is None:
             return False
 
-        blocked = (QPushButton, QSlider, QTabBar, QTabWidget)
+        blocked = (QPushButton, QSlider, QTabBar)
         cursor = widget
         while cursor is not None:
             if isinstance(cursor, blocked):
@@ -462,18 +454,19 @@ class MainOverlayWindow(QMainWindow):
     def _on_opacity_changed(self, value: int) -> None:
         self.apply_window_flags_and_opacity(value)
 
-    def _on_opponent_changed(self, idx: int) -> None:
-        self.current_opponent = OPPONENT_ORDER[idx]
+    def _refresh_opponent_buttons(self) -> None:
+        for opponent, btn in self._opponent_buttons.items():
+            btn.setChecked(opponent == self.current_opponent)
+
+    def _on_opponent_button_clicked(self, opponent: Opponent) -> None:
+        self.current_opponent = opponent
         self.current_scenario = "A"
+        self._refresh_opponent_buttons()
         self._refresh_scenario_button_ui()
         self.render_tile_grid(self.current_opponent, self.current_suit)
 
     def _on_suit_changed(self, idx: int) -> None:
         self.current_suit = SUIT_ORDER[idx]
-        self.render_tile_grid(self.current_opponent, self.current_suit)
-
-    def _reset_current_opponent(self) -> None:
-        self.model.reset_opponent(self.current_opponent, self.current_scenario)
         self.render_tile_grid(self.current_opponent, self.current_suit)
 
     def _reset_all(self) -> None:
